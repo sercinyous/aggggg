@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Son Dakika Haber Akışı</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --bg2: #111;
+            --card: #161616;
+            --card-hover: #1c1c1c;
+            --text: #fff;
+            --text2: #888;
+            --red: #e63946;
+            --border: #222;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Source Sans 3', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .ticker {
+            background: var(--red);
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 38px;
+            z-index: 1000;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+        }
+        .ticker-badge {
+            background: var(--bg);
+            color: var(--red);
+            font-family: 'Bebas Neue', sans-serif;
+            padding: 0 20px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            z-index: 2;
+        }
+        .ticker-badge::after {
+            content: '';
+            position: absolute;
+            right: -18px;
+            border-left: 18px solid var(--bg);
+            border-top: 19px solid transparent;
+            border-bottom: 19px solid transparent;
+        }
+        .pulse { width: 8px; height: 8px; background: var(--red); border-radius: 50%; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 50% { opacity: .5; transform: scale(1.2); } }
+        .ticker-track { display: flex; animation: scroll 35s linear infinite; padding-left: 20px; }
+        .ticker-item { white-space: nowrap; padding: 0 50px; font-weight: 600; font-size: .9rem; }
+        @keyframes scroll { to { transform: translateX(-50%); } }
+
+        .header {
+            background: var(--bg2);
+            border-bottom: 1px solid var(--border);
+            padding: 18px 0;
+            margin-top: 38px;
+            position: sticky;
+            top: 38px;
+            z-index: 100;
+        }
+        .header-inner {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-icon {
+            width: 44px; height: 44px;
+            background: linear-gradient(135deg, var(--red), #ff6b6b);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+            box-shadow: 0 4px 15px rgba(230,57,70,.3);
+        }
+        .brand h1 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.6rem;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--red), #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .brand span { font-size: .75rem; color: var(--text2); }
+        .status {
+            display: flex; align-items: center; gap: 6px;
+            font-size: .8rem; color: var(--text2);
+            background: var(--card);
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+        .status .dot { width: 6px; height: 6px; background: #22c55e; border-radius: 50%; animation: pulse 2s infinite; }
+
+        .main { max-width: 700px; margin: 0 auto; padding: 25px 20px 50px; }
+        .feed-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px; padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+        .feed-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.2rem; letter-spacing: 2px; color: var(--text2);
+        }
+        .feed-title span { color: var(--red); }
+        .count { font-size: .85rem; color: var(--text2); }
+
+        .tweet {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px;
+            margin-bottom: 14px;
+            transition: all .2s;
+            position: relative;
+        }
+        .tweet:hover { background: var(--card-hover); transform: translateY(-2px); }
+        .tweet.breaking {
+            border-color: var(--red);
+            background: linear-gradient(135deg, rgba(230,57,70,.08), var(--card));
+        }
+        .tweet.breaking::before {
+            content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+            width: 4px; background: var(--red); border-radius: 14px 0 0 14px;
+        }
+        .breaking-tag {
+            display: inline-flex; align-items: center; gap: 5px;
+            background: var(--red); color: #fff;
+            font-size: .65rem; font-weight: 700;
+            padding: 3px 8px; border-radius: 4px;
+            margin-bottom: 12px; letter-spacing: 1px;
+        }
+        .tweet-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .avatar {
+            width: 42px; height: 42px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--red), #ff6b6b);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Bebas Neue', sans-serif; overflow: hidden;
+        }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .author { flex: 1; }
+        .author-name { font-weight: 700; font-size: .95rem; display: flex; align-items: center; gap: 5px; }
+        .verified {
+            width: 15px; height: 15px; background: #1d9bf0; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .verified svg { width: 9px; height: 9px; fill: #fff; }
+        .author-handle { font-size: .85rem; color: var(--text2); }
+        .tweet-time { font-size: .8rem; color: var(--text2); }
+        .tweet-body { font-size: 1.05rem; line-height: 1.6; margin-bottom: 14px; }
+        .tweet-body a { color: var(--red); text-decoration: none; }
+        .tweet-stats {
+            display: flex; gap: 20px; padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+        .stat { display: flex; align-items: center; gap: 5px; color: var(--text2); font-size: .85rem; }
+        .stat svg { width: 15px; height: 15px; opacity: .7; }
+
+        .loading { text-align: center; padding: 60px 20px; }
+        .spinner {
+            width: 36px; height: 36px; margin: 0 auto 15px;
+            border: 3px solid var(--border);
+            border-top-color: var(--red);
+            border-radius: 50%;
+            animation: spin .8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { color: var(--text2); }
+
+        .error {
+            background: rgba(230,57,70,.1);
+            border: 1px solid var(--red);
+            border-radius: 14px;
+            padding: 35px; text-align: center;
+        }
+        .error-icon { font-size: 2.5rem; margin-bottom: 12px; }
+        .error-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; margin-bottom: 8px; }
+        .error-msg { color: var(--text2); font-size: .9rem; margin-bottom: 15px; }
+        .retry-btn {
+            background: var(--red); border: none; color: #fff;
+            padding: 10px 20px; border-radius: 8px;
+            font-weight: 600; cursor: pointer;
+        }
+
+        .footer { text-align: center; padding: 25px; border-top: 1px solid var(--border); }
+        .footer p { color: var(--text2); font-size: .8rem; }
+
+        @media (max-width: 600px) {
+            .header-inner { flex-direction: column; gap: 12px; }
+            .tweet { padding: 18px; }
+            .tweet-stats { flex-wrap: wrap; gap: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="ticker">
+        <div class="ticker-badge"><span class="pulse"></span> CANLI</div>
+        <div class="ticker-track" id="ticker"><span class="ticker-item">Yükleniyor...</span></div>
+    </div>
+
+    <header class="header">
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-icon">📰</div>
+                <div>
+                    <h1>SON DAKİKA</h1>
+                    <span>Anlık haber akışı</span>
+                </div>
+            </div>
+            <div class="status"><span class="dot"></span> Canlı</div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="feed-header">
+            <h2 class="feed-title"><span>●</span> HABER AKIŞI</h2>
+            <span class="count" id="count">0 haber</span>
+        </div>
+        <div id="feed">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p class="loading-text">Haberler yükleniyor...</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>X (Twitter) API v2 ile çalışır</p>
+    </footer>
+
+    <script>
+        const KEYWORDS = ['son dakika', 'flaş', 'acil', 'breaking'];
+        let tweets = [];
+
+        const formatTime = d => {
+            const diff = (Date.now() - new Date(d)) / 1000;
+            if (diff < 60) return 'Az önce';
+            if (diff < 3600) return Math.floor(diff/60) + ' dk';
+            if (diff < 86400) return Math.floor(diff/3600) + ' saat';
+            return new Date(d).toLocaleDateString('tr-TR', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+        };
+
+        const formatNum = n => n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1e3 ? (n/1e3).toFixed(1)+'K' : n;
+
+        const isBreaking = t => KEYWORDS.some(k => t.toLowerCase().includes(k));
+
+        const processText = t => t
+            .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank">$1</a>')
+            .replace(/#(\w+)/g, '<a href="https://x.com/hashtag/$1" target="_blank">#$1</a>')
+            .replace(/@(\w+)/g, '<a href="https://x.com/$1" target="_blank">@$1</a>');
+
+        async function fetchTweets() {
+            try {
+                const res = await fetch('/api/tweets');
+                if (!res.ok) throw new Error((await res.json()).error || 'API Hatası');
+                const data = await res.json();
+                
+                if (!data.data) { tweets = []; render(); return; }
+                
+                const user = data.includes?.users?.[0] || { name: 'Son Dakika', username: 'sondakika' };
+                tweets = data.data.map(t => ({ ...t, user }));
+                render();
+            } catch (e) {
+                showError(e.message);
+            }
+        }
+
+        function render() {
+            const feed = document.getElementById('feed');
+            document.getElementById('count').textContent = tweets.length + ' haber';
+            
+            if (!tweets.length) {
+                feed.innerHTML = '<div class="loading"><p class="loading-text">Haber bulunamadı</p></div>';
+                return;
+            }
+
+            feed.innerHTML = tweets.map(t => {
+                const br = isBreaking(t.text);
+                const m = t.public_metrics || {};
+                return `
+                <article class="tweet ${br ? 'breaking' : ''}">
+                    ${br ? '<div class="breaking-tag"><span class="pulse"></span>SON DAKİKA</div>' : ''}
+                    <div class="tweet-header">
+                        <div class="avatar">${t.user.profile_image_url ? `<img src="${t.user.profile_image_url}">` : t.user.name[0]}</div>
+                        <div class="author">
+                            <div class="author-name">${t.user.name}
+                                ${t.user.verified ? '<span class="verified"><svg viewBox="0 0 24 24"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-4-3.818-4-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg></span>' : ''}
+                            </div>
+                            <div class="author-handle">@${t.user.username}</div>
+                        </div>
+                        <div class="tweet-time">${formatTime(t.created_at)}</div>
+                    </div>
+                    <div class="tweet-body">${processText(t.text)}</div>
+                    <div class="tweet-stats">
+                        <span class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>${formatNum(m.reply_count||0)}</span>
+                        <span class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/></svg>${formatNum(m.retweet_count||0)}</span>
+                        <span class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>${formatNum(m.like_count||0)}</span>
+                    </div>
+                </article>`;
+            }).join('');
+
+            // Ticker
+            const items = tweets.slice(0,5).map(t => `<span class="ticker-item">${t.text.substring(0,100)}...</span>`).join('');
+            document.getElementById('ticker').innerHTML = items + items;
+        }
+
+        function showError(msg) {
+            document.getElementById('feed').innerHTML = `
+                <div class="error">
+                    <div class="error-icon">⚠️</div>
+                    <h3 class="error-title">HATA</h3>
+                    <p class="error-msg">${msg}</p>
+                    <button class="retry-btn" onclick="fetchTweets()">Tekrar Dene</button>
+                </div>`;
+        }
+
+        fetchTweets();
+        setInterval(fetchTweets, 60000);
+    </script>
+</body>
+</html>
